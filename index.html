@@ -970,12 +970,18 @@ function attachRefreshBtn(){
     btn.dataset.busy='1';
     btn.style.animation='spin .7s linear infinite';
     try {
-      const res = await fetch(APPS_SCRIPT_URL+'&_t='+Date.now());
+      // Use a cache-busting URL — Apps Script /exec ignores unknown params
+      const url = APPS_SCRIPT_URL + (APPS_SCRIPT_URL.includes('?') ? '&' : '?') + '_t=' + Date.now();
+      const res = await fetch(url);
       if (!res.ok) throw new Error('HTTP '+res.status);
-      runners = await res.json();
-      renderAll();
+      const data = await res.json();
+      // Only update if we got a valid non-empty array back
+      if (Array.isArray(data) && data.length > 0) {
+        runners = data;
+        renderAll();
+      }
     } catch(e) {
-      // silent fail — data unchanged
+      // silent fail — keep existing data
     }
     btn.style.animation='';
     btn.dataset.busy='';
