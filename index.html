@@ -762,7 +762,10 @@ function openProfile(id){
   const r=runners.find(x=>String(x.id)===String(id));if(!r)return;
   const hasReward=r.rewardReceived&&r.rewardReceived.toLowerCase()==='yes';
   const hasCard=r.idCardGiven&&r.idCardGiven.toLowerCase()==='yes';
-  const avatar=avatarFor(r.name,r.id);const runs=r.runs||0;
+  const runs=r.runs||0;
+  const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':'🏃';
+  const msBg=runs>=50?'rgba(196,125,0,.15)':runs>=25?'rgba(96,125,139,.15)':runs>=11?'rgba(141,85,36,.12)':'rgba(252,76,2,.10)';
+  const initials=(r.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
   const badges=[];
   if(r.ageGroup)badges.push(`<span class="pbadge ${r.ageGroup.toLowerCase()}">${r.ageGroup}</span>`);
   if(runs>=50)badges.push('<span class="pbadge milestone">🥇 Gold Club</span>');
@@ -773,7 +776,7 @@ function openProfile(id){
   else if(runs>=2)badges.push('<span class="pbadge idcard" style="background:rgba(220,38,38,.12);color:var(--red)">🖨️ Print Card</span>');
 
   document.getElementById('profileHero').innerHTML=`
-    <div class="profile-avatar">${avatar}</div>
+    <div class="profile-avatar" style="background:${msBg};font-size:28px;flex-direction:column;gap:2px"><div>${msIcon}</div><div style="font-size:11px;font-weight:800;color:var(--fg2);letter-spacing:0.5px">${initials}</div></div>
     <div><div class="profile-name">${esc(r.name)}</div>
     <div class="profile-id">Runner #${r.id}${r.age?' · Age '+r.age:''}</div>
     <div class="profile-badges">${badges.join('')}</div></div>`;
