@@ -1,0 +1,27 @@
+{
+  "name": "LR Kids Park Run",
+  "short_name": "LRPR",
+  "description": "LR Kids Park Run — Urban Park, Life Republic, Pune",
+  "start_url": "https://Kaladhar-K.github.io/lrkidspark-run/",
+  "scope": "https://Kaladhar-K.github.io/lrkidspark-run/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f5f5",
+  "theme_color": "#FC4C02",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["sports", "health", "kids"],
+  "lang": "en-IN"
+}
