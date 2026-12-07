@@ -137,6 +137,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .ios-tip-step span.num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
 .ios-tip-close{width:100%;margin-top:16px;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
 /* ── HEADER ── */
 .header{position:sticky;top:0;z-index:100;background:var(--bg);
@@ -406,6 +407,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
     <div class="header-actions">
       <div class="live-pill"><span class="live-dot"></span>LIVE</div>
       <button class="install-header-btn" id="installHeaderBtn" title="Install App" style="display:none">📲 Install</button>
+      <div class="icon-btn" id="refreshBtn" title="Refresh data">🔄</div>
       <div class="icon-btn" id="themeBtn" title="Toggle theme">🌓</div>
     </div>
   </div>
@@ -613,7 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── APP INIT ──
 document.addEventListener('DOMContentLoaded', async () => {
   applyStoredTheme();
-  attachNav(); attachThemeBtn(); attachModal(); attachSearch(); attachGroupToggle(); attachFilterPills();
+  attachNav(); attachThemeBtn(); attachRefreshBtn(); attachModal(); attachSearch(); attachGroupToggle(); attachFilterPills();
 
   if (!APPS_SCRIPT_URL) {
     document.getElementById('configBanner').style.display = 'flex';
@@ -959,6 +961,24 @@ function attachNav(){
     document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b===btn));
     document.querySelectorAll('.scroll-section').forEach(s=>s.classList.toggle('active',s.id==='tab-'+tab));
     activeTab=tab;
+  });
+}
+function attachRefreshBtn(){
+  const btn=document.getElementById('refreshBtn');
+  btn.addEventListener('click', async ()=>{
+    if (btn.dataset.busy==='1') return;
+    btn.dataset.busy='1';
+    btn.style.animation='spin .7s linear infinite';
+    try {
+      const res = await fetch(APPS_SCRIPT_URL+'&_t='+Date.now());
+      if (!res.ok) throw new Error('HTTP '+res.status);
+      runners = await res.json();
+      renderAll();
+    } catch(e) {
+      // silent fail — data unchanged
+    }
+    btn.style.animation='';
+    btn.dataset.busy='';
   });
 }
 function attachThemeBtn(){
