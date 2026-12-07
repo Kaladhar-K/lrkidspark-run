@@ -236,9 +236,9 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .award-chips{display:flex;flex-wrap:wrap;gap:7px}
 .award-chip{background:var(--surface2);border:1.5px solid var(--border);color:var(--fg);padding:7px 13px;border-radius:20px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;transition:border-color .15s;}
 .award-chip:active{border-color:var(--accent)}
-/* reward-ring chip — gold ring highlight for milestone achieved but reward not yet given */
-.award-chip.needs-reward{border:2px solid var(--gold);box-shadow:0 0 0 2px rgba(196,125,0,0.15);}
-.award-chip.needs-reward .chip-medal{filter:drop-shadow(0 0 3px rgba(196,125,0,0.5));}
+/* reward-given chip — full green for kids who have received their physical reward */
+.award-chip.reward-given{background:rgba(5,150,105,.15);border-color:rgba(5,150,105,.4);color:var(--green);}
+.award-chip.reward-given .chip-medal{filter:drop-shadow(0 0 3px rgba(5,150,105,0.4));}
 
 /* ── ID CARD TAB ── */
 .idcard-summary{
@@ -435,6 +435,10 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <!-- THIS WEEK -->
 <section class="scroll-section content" id="tab-week">
   <p class="sec-label">Last Sunday's Runners</p>
+  <div class="search-bar" style="margin-bottom:10px">
+    <span style="font-size:16px">🔍</span>
+    <input id="weekSearch" type="search" placeholder="Search runner…" oninput="filterWeek(this.value)">
+  </div>
   <div class="card" style="padding:4px 14px" id="weekList"></div>
 </section>
 
@@ -450,6 +454,10 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <!-- ENROLL / ID CARDS -->
 <section class="scroll-section content" id="tab-idcards">
   <div id="idcardSummary"></div>
+  <div class="search-bar" style="margin-bottom:10px">
+    <span style="font-size:16px">🔍</span>
+    <input id="enrollSearch" type="search" placeholder="Search runner…" oninput="filterEnroll(this.value)">
+  </div>
   <div id="idcardPrintNow" class="idcard-group"></div>
   <div id="idcardAlmost" class="idcard-group"></div>
   <div id="idcardDone" class="idcard-group"></div>
@@ -609,8 +617,9 @@ function renderLeaderboard(){
     const msCls=runs>=50?'ms-gold':runs>=25?'ms-silver':runs>=11?'ms-bronze':'ms-none';
     // Ring = achieved a milestone but reward not yet received
     const needsReward=(runs>=11)&&!hasReward;
-    const impHtml=r.improvementLabel&&r.improvementLabel!=='-'
-      ?`<span class="improve ${r.improvementPct<-1?'up':r.improvementPct>1?'down':'flat'}">${r.improvementLabel}</span>`:'';
+    // Show improvement arrow only on Improving tab
+    const impHtml=(activeSort==='improvement'&&r.improvementPct&&r.improvementPct!==0)
+      ?`<span class="improve ${r.improvementPct<-1?'up':r.improvementPct>1?'down':'flat'}">${r.improvementPct<-1?'▲':'▼'}</span>`:'';
     return`<div class="runner-row" onclick="openProfile('${r.id}')">
       <div class="rr-rank ${rankCls}">${rankLabel}</div>
       <div class="rr-ms ${msCls} ${needsReward?'reward-ring':''}">${msIcon}</div>
@@ -657,14 +666,14 @@ function renderWeek(){
   const pastNote=isPastRun
     ?`<div style="background:rgba(252,76,2,.08);border:1px solid rgba(252,76,2,.2);border-radius:10px;padding:9px 13px;margin-bottom:12px;font-size:12px;font-weight:700;color:var(--accent)">📌 Showing last Sunday's results — next run data will appear after this Sunday</div>`
     :'';
-  el.innerHTML=pastNote
-    +`<div style="font-size:11px;font-weight:700;color:var(--fg3);padding:4px 0 8px;letter-spacing:.4px;text-transform:uppercase">${dateLabel} · ${thisWeek.length} runners</div>`
-  +thisWeek.map((r,i)=>{
+  window._weekNote=pastNote;
+  window._weekHeader=`<div style="font-size:11px;font-weight:700;color:var(--fg3);padding:4px 0 8px;letter-spacing:.4px;text-transform:uppercase">${dateLabel} · ${thisWeek.length} runners</div>`;
+  window._weekRows=thisWeek.map((r,i)=>{
     const runs=r.runs||0;
     const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':'👟';
     const timeSecs=timeToSecs(r.last),pbSecs=timeToSecs(r.pb);
     const isPB=timeSecs>0&&pbSecs>0&&timeSecs<=pbSecs;
-    return`<div class="week-row" onclick="openProfile('${r.id}')">
+    return{name:r.name,html:`<div class="week-row" onclick="openProfile('${r.id}')">
       <div class="week-left">
         <div class="week-avatar" style="font-size:20px">${msIcon}</div>
         <div><div class="week-name">${esc(r.name)}</div><div class="week-meta">ID: ${r.id} · Age ${r.age||'?'} · ${r.ageGroup||'—'}</div></div>
@@ -672,8 +681,9 @@ function renderWeek(){
       <div style="text-align:right"><div class="week-time">${r.last&&r.last!=='-'?r.last:'—'}</div>
         ${isPB?'<span class="badge pb">PB</span>':i===0?'<span class="badge">🥇 Fastest</span>':''}
       </div>
-    </div>`;
-  }).join('');
+    </div>`};
+  });
+  renderWeekRows();
 }
 
 // ── AWARDS ──
@@ -705,9 +715,8 @@ function renderAwards(){
     el.innerHTML=`<p class="sec-label" style="margin-bottom:10px">${medalIcon} ${label} Club</p>
     <div class="award-card"><div class="award-chips">${list.map(r=>{
       const hasReward=r.rewardReceived&&r.rewardReceived.toLowerCase()==='yes';
-      // Ring shown on chip if milestone achieved but physical reward NOT yet given
-      const needsRing=!hasReward;
-      return`<div class="award-chip ${needsRing?'needs-reward':''}" onclick="openProfile('${r.id}')"><span class="chip-medal" style="font-size:15px">${medalIcon}</span><span>${esc(r.name)}</span><span style="color:var(--fg3);font-size:11px;margin-left:2px">${r.runs}</span>${hasReward?'<span title="Reward given" style="font-size:11px">✅</span>':''}</div>`;
+      // Green chip = reward physically given; plain chip = milestone achieved but reward pending
+      return`<div class="award-chip ${hasReward?'reward-given':''}" onclick="openProfile('${r.id}')"><span class="chip-medal" style="font-size:15px">${medalIcon}</span><span>${esc(r.name)}</span><span style="font-size:11px;margin-left:2px;opacity:.7">${r.runs}</span></div>`;
     }).join('')}</div></div>`;
   }
   hofSection('hofGold','🥇','Gold (50+)',gold50,'gold');
@@ -732,29 +741,60 @@ function renderIDCards(){
       <div class="idcard-summary-right">📋</div>
     </div>`;
 
-  function idcSection(containerId,list,type,headerIcon,headerText){
-    const el=document.getElementById(containerId);
-    if(!list.length){el.innerHTML='';return;}
-    el.innerHTML=`<div class="idcard-group-header ${type}"><span>${headerIcon}</span>${headerText}<span class="gh-count">${list.length}</span></div>`
-    +list.map(r=>{
-      const avatar=avatarFor(r.name,r.id);
-      let badgeText='',badgeNote='';
-      if(type==='print-now'){badgeText='PRINT NOW';badgeNote=`${r.runs} runs · Ready`;}
-      else if(type==='almost'){badgeText='1 MORE RUN';badgeNote=`${r.runs} run · Next week`;}
-      else{badgeText='PRINTED ✓';badgeNote=`${r.runs} runs`;}
-      return`<div class="idc-row ${type}" onclick="openProfile('${r.id}')">
-        <div class="idc-avatar">${avatar}</div>
-        <div class="idc-info">
-          <div class="idc-name">${esc(r.name)}</div>
-          <div class="idc-meta">ID: ${r.id} · Age ${r.age||'?'} · ${r.ageGroup||'—'} · ${badgeNote}</div>
-        </div>
-        <div class="idc-badge ${type}">${badgeText}</div>
-      </div>`;
-    }).join('');
-  }
-  idcSection('idcardPrintNow',printNow,'print-now','🖨️','Print This Sunday');
-  idcSection('idcardAlmost',almost,'almost','⏳','Need 1 More Run');
-  idcSection('idcardDone',done,'done','✅','Already Printed');
+  window._enrollData={printNow,almost,done};
+  renderEnrollRows();
+}
+
+// ── ID CARD SECTION RENDERER (shared by renderIDCards + filterEnroll) ──
+function idcSectionRender(containerId,list,type,headerIcon,headerText){
+  const el=document.getElementById(containerId);
+  if(!list.length){el.innerHTML='';return;}
+  const runs=r=>r.runs||0;
+  el.innerHTML=`<div class="idcard-group-header ${type}"><span>${headerIcon}</span>${headerText}<span class="gh-count">${list.length}</span></div>`
+  +list.map(r=>{
+    const msIcon=(r.runs||0)>=50?'🥇':(r.runs||0)>=25?'🥈':(r.runs||0)>=11?'🥉':'👟';
+    let badgeText='',badgeNote='';
+    if(type==='print-now'){badgeText='PRINT NOW';badgeNote=`${r.runs} runs · Ready`;}
+    else if(type==='almost'){badgeText='1 MORE RUN';badgeNote=`${r.runs} run · Next week`;}
+    else{badgeText='PRINTED ✓';badgeNote=`${r.runs} runs`;}
+    return`<div class="idc-row ${type}" onclick="openProfile('${r.id}')">
+      <div class="idc-avatar" style="font-size:20px">${msIcon}</div>
+      <div class="idc-info">
+        <div class="idc-name">${esc(r.name)}</div>
+        <div class="idc-meta">ID: ${r.id} · Age ${r.age||'?'} · ${r.ageGroup||'—'} · ${badgeNote}</div>
+      </div>
+      <div class="idc-badge ${type}">${badgeText}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── WEEK SEARCH ──
+let weekQuery='';
+function filterWeek(q){
+  weekQuery=q.toLowerCase().trim();
+  renderWeekRows();
+}
+function renderWeekRows(){
+  // re-use the already-computed weekCache set by renderWeek
+  if(!window._weekRows) return;
+  const el=document.getElementById('weekList');
+  const filtered=weekQuery?window._weekRows.filter(r=>r.name.toLowerCase().includes(weekQuery)):window._weekRows;
+  el.innerHTML=(window._weekNote||'')+(window._weekHeader||'')+filtered.map(r=>r.html).join('');
+}
+
+// ── ENROLL SEARCH ──
+let enrollQuery='';
+function filterEnroll(q){
+  enrollQuery=q.toLowerCase().trim();
+  renderEnrollRows();
+}
+function renderEnrollRows(){
+  if(!window._enrollData) return;
+  const {printNow,almost,done}=window._enrollData;
+  const filt=arr=>enrollQuery?arr.filter(r=>r.name.toLowerCase().includes(enrollQuery)||String(r.id).includes(enrollQuery)):arr;
+  idcSectionRender('idcardPrintNow',filt(printNow),'print-now','🖨️','Print This Sunday');
+  idcSectionRender('idcardAlmost',filt(almost),'almost','⏳','Need 1 More Run');
+  idcSectionRender('idcardDone',filt(done),'done','✅','Already Printed');
 }
 
 // ── PROFILE MODAL ──
