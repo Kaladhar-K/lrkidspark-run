@@ -127,13 +127,14 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* ── HEADER ── */
 .header{position:sticky;top:0;z-index:100;background:var(--bg);
-  padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
-  border-bottom:1px solid var(--border);}
-.header-row{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;}
-.brand{display:flex;align-items:center;gap:11px}
-.brand-icon{width:40px;height:40px;flex-shrink:0;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:var(--shadow-accent);}
-.brand-name{font-family:'Baloo 2',cursive;font-size:18px;font-weight:800;color:var(--fg);line-height:1.1;letter-spacing:-.2px;}
-.brand-sub{font-size:10px;color:var(--fg3);font-weight:700;letter-spacing:.3px;margin-top:1px;text-transform:uppercase}
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
+  border-bottom:2px solid var(--accent);box-shadow:0 2px 12px rgba(252,76,2,0.10);}
+.header-row{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:52px;height:52px;flex-shrink:0;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-accent);border:2px solid rgba(252,76,2,0.2);}
+.brand-icon img{width:100%;height:100%;object-fit:contain;}
+.brand-name{font-family:'Baloo 2',cursive;font-size:22px;font-weight:800;color:var(--accent);line-height:1.1;letter-spacing:-.3px;}
+.brand-sub{font-size:10px;color:var(--fg3);font-weight:700;letter-spacing:.3px;margin-top:2px;text-transform:uppercase}
 .header-actions{display:flex;align-items:center;gap:9px}
 .live-pill{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--green);background:rgba(5,150,105,0.1);border:1px solid rgba(5,150,105,0.22);padding:5px 10px;border-radius:20px;}
 .live-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 1.6s infinite}
@@ -178,8 +179,13 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .rr-rank.r1{background:rgba(196,125,0,.12);color:var(--gold);border:1px solid rgba(196,125,0,.25)}
 .rr-rank.r2{background:rgba(96,125,139,.12);color:var(--silver)}
 .rr-rank.r3{background:rgba(141,85,36,.10);color:var(--bronze)}
-.rr-avatar{width:42px;height:42px;border-radius:13px;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;position:relative;border:1px solid var(--border);}
-.rr-avatar.reward-ring::after{content:'';position:absolute;inset:-3px;border-radius:15px;border:2px solid var(--gold);box-shadow:0 0 10px rgba(196,125,0,.3);}
+/* milestone badge replaces animal avatar */
+.rr-ms{width:42px;height:42px;border-radius:13px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;position:relative;border:1px solid var(--border);}
+.rr-ms.reward-ring{border:2px solid var(--gold);box-shadow:0 0 0 3px rgba(196,125,0,0.18),0 0 10px rgba(196,125,0,.25);}
+.rr-ms.ms-gold{background:rgba(196,125,0,.10);}
+.rr-ms.ms-silver{background:rgba(96,125,139,.10);}
+.rr-ms.ms-bronze{background:rgba(141,85,36,.08);}
+.rr-ms.ms-none{background:var(--surface2);}
 .rr-info{flex:1;min-width:0}
 .rr-name{font-weight:800;font-size:14px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rr-meta{font-size:11px;color:var(--fg2);font-weight:600;margin-top:2px}
@@ -228,8 +234,11 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .award-section{margin-bottom:20px}
 .award-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow);}
 .award-chips{display:flex;flex-wrap:wrap;gap:7px}
-.award-chip{background:var(--surface2);border:1px solid var(--border);color:var(--fg2);padding:7px 13px;border-radius:20px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer;transition:border-color .15s;}
+.award-chip{background:var(--surface2);border:1.5px solid var(--border);color:var(--fg);padding:7px 13px;border-radius:20px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;transition:border-color .15s;}
 .award-chip:active{border-color:var(--accent)}
+/* reward-ring chip — gold ring highlight for milestone achieved but reward not yet given */
+.award-chip.needs-reward{border:2px solid var(--gold);box-shadow:0 0 0 2px rgba(196,125,0,0.15);}
+.award-chip.needs-reward .chip-medal{filter:drop-shadow(0 0 3px rgba(196,125,0,0.5));}
 
 /* ── ID CARD TAB ── */
 .idcard-summary{
@@ -463,7 +472,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 <script>
 // ── CONFIG — paste your deployed Apps Script web app URL here ──
-const APPS_SCRIPT_URL = 'https://script.googleusercontent.com/macros/echo?user_content_key=AUkAhnRSij3Sci9vMz07yT0bcafFE31rMmdTHHFV9-XZq-rdWLSoTiIRDPPEnLh3XPpObfZLxnhNNQ1StpR__QRD6xFKTXfjlQfXdXbOcU-xptHa1khzGeh562t_IoyX3PoJ0B6941mmmgpI4coW1uUuEbIUBdYx4r32Ctx3mNt8fvfllLVrzY9HN_JO5aNQiQQHjTuzYCXahcQiSzksOuabGGNidavaKAtoYeuRFwH__YZi5lxuUxvSbQb2tD6KwB3bdVGQQYMc_06eBNopxGE&lib=MIRpmei-su_f8Q5mdoLlCEY8ph9lclWtW';  // e.g. 'https://script.google.com/macros/s/AKfy.../exec'
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzQLdLbWTY9E2c8EeYZqpkQ5jyWAD-_IOhDwXe2f7I/dev';  // e.g. 'https://script.google.com/macros/s/AKfy.../exec'
 
 let runners = [];
 let activeGroup = 'Junior';
@@ -591,15 +600,20 @@ function renderLeaderboard(){
   el.innerHTML=list.map((r,i)=>{
     const rank=i+1;
     const rankCls=rank===1?'r1':rank===2?'r2':rank===3?'r3':'';
-    const rankLabel=rank<=3?(rank===1?'🥇':rank===2?'🥈':'🥉'):rank;
+    const rankLabel=rank;
     const statVal=getStatVal(r,activeSort),statLbl=getStatLbl(activeSort);
     const hasReward=r.rewardReceived&&r.rewardReceived.toLowerCase()==='yes';
-    const avatar=avatarFor(r.name,r.id);
+    const runs=r.runs||0;
+    // Milestone badge: show medal matching milestone achieved, ring if reward not yet given
+    const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':'👟';
+    const msCls=runs>=50?'ms-gold':runs>=25?'ms-silver':runs>=11?'ms-bronze':'ms-none';
+    // Ring = achieved a milestone but reward not yet received
+    const needsReward=(runs>=11)&&!hasReward;
     const impHtml=r.improvementLabel&&r.improvementLabel!=='-'
       ?`<span class="improve ${r.improvementPct<-1?'up':r.improvementPct>1?'down':'flat'}">${r.improvementLabel}</span>`:'';
     return`<div class="runner-row" onclick="openProfile('${r.id}')">
       <div class="rr-rank ${rankCls}">${rankLabel}</div>
-      <div class="rr-avatar ${hasReward?'reward-ring':''}">${avatar}</div>
+      <div class="rr-ms ${msCls} ${needsReward?'reward-ring':''}">${msIcon}</div>
       <div class="rr-info"><div class="rr-name">${esc(r.name)}</div><div class="rr-meta">ID: ${r.id} · Age ${r.age||'?'} ${impHtml}</div></div>
       <div class="rr-stat"><div class="rr-num">${statVal}</div><div class="rr-numlabel">${statLbl}</div></div>
     </div>`;
@@ -635,14 +649,24 @@ function renderWeek(){
   thisWeek.sort((a,b)=>timeToSecs(a.last)-timeToSecs(b.last));
   const el=document.getElementById('weekList');
   if(!thisWeek.length){el.innerHTML='<div class="empty"><div class="ei">📅</div><p>No runs recorded yet</p></div>';return;}
-  const dateLabel=latestDate>new Date(0)?` — ${latestDate.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}`:'';
-  el.innerHTML=`<div style="font-size:11px;font-weight:700;color:var(--fg3);padding:12px 0 4px;letter-spacing:.4px;text-transform:uppercase">Sunday Run${dateLabel} · ${thisWeek.length} runners</div>`
+  // Check if the latest run date is this Sunday or a past one
+  const today=new Date();
+  const daysSince=latestDate>new Date(0)?Math.round((today-latestDate)/(1000*60*60*24)):0;
+  const isPastRun=daysSince>1;
+  const dateLabel=latestDate>new Date(0)?latestDate.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short',year:'numeric'}):'';
+  const pastNote=isPastRun
+    ?`<div style="background:rgba(252,76,2,.08);border:1px solid rgba(252,76,2,.2);border-radius:10px;padding:9px 13px;margin-bottom:12px;font-size:12px;font-weight:700;color:var(--accent)">📌 Showing last Sunday's results — next run data will appear after this Sunday</div>`
+    :'';
+  el.innerHTML=pastNote
+    +`<div style="font-size:11px;font-weight:700;color:var(--fg3);padding:4px 0 8px;letter-spacing:.4px;text-transform:uppercase">${dateLabel} · ${thisWeek.length} runners</div>`
   +thisWeek.map((r,i)=>{
-    const avatar=avatarFor(r.name,r.id);
+    const runs=r.runs||0;
+    const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':'👟';
     const timeSecs=timeToSecs(r.last),pbSecs=timeToSecs(r.pb);
     const isPB=timeSecs>0&&pbSecs>0&&timeSecs<=pbSecs;
     return`<div class="week-row" onclick="openProfile('${r.id}')">
-      <div class="week-left"><div class="week-avatar">${avatar}</div>
+      <div class="week-left">
+        <div class="week-avatar" style="font-size:20px">${msIcon}</div>
         <div><div class="week-name">${esc(r.name)}</div><div class="week-meta">ID: ${r.id} · Age ${r.age||'?'} · ${r.ageGroup||'—'}</div></div>
       </div>
       <div style="text-align:right"><div class="week-time">${r.last&&r.last!=='-'?r.last:'—'}</div>
@@ -675,18 +699,20 @@ function renderAwards(){
   const gold50=runners.filter(r=>(r.runs||0)>=50).sort((a,b)=>b.runs-a.runs);
   const silver25=runners.filter(r=>(r.runs||0)>=25&&(r.runs||0)<50).sort((a,b)=>b.runs-a.runs);
   const bronze11=runners.filter(r=>(r.runs||0)>=11&&(r.runs||0)<25).sort((a,b)=>b.runs-a.runs);
-  function hofSection(id,icon,label,list){
+  function hofSection(id,medalIcon,label,list,medalColor){
     if(!list.length)return;
     const el=document.getElementById(id);
-    el.innerHTML=`<p class="sec-label" style="margin-bottom:10px">${icon} ${label} Club</p>
+    el.innerHTML=`<p class="sec-label" style="margin-bottom:10px">${medalIcon} ${label} Club</p>
     <div class="award-card"><div class="award-chips">${list.map(r=>{
       const hasReward=r.rewardReceived&&r.rewardReceived.toLowerCase()==='yes';
-      return`<div class="award-chip" onclick="openProfile('${r.id}')">${hasReward?'<span>⭐</span>':'<span>🏃</span>'}${esc(r.name)} <span style="color:var(--fg3);font-size:11px">${r.runs}</span></div>`;
+      // Ring shown on chip if milestone achieved but physical reward NOT yet given
+      const needsRing=!hasReward;
+      return`<div class="award-chip ${needsRing?'needs-reward':''}" onclick="openProfile('${r.id}')"><span class="chip-medal" style="font-size:15px">${medalIcon}</span><span>${esc(r.name)}</span><span style="color:var(--fg3);font-size:11px;margin-left:2px">${r.runs}</span>${hasReward?'<span title="Reward given" style="font-size:11px">✅</span>':''}</div>`;
     }).join('')}</div></div>`;
   }
-  hofSection('hofGold','🥇','Gold (50+)',gold50);
-  hofSection('hofSilver','🥈','Silver (25–49)',silver25);
-  hofSection('hofBronze','🥉','Bronze (11–24)',bronze11);
+  hofSection('hofGold','🥇','Gold (50+)',gold50,'gold');
+  hofSection('hofSilver','🥈','Silver (25–49)',silver25,'silver');
+  hofSection('hofBronze','🥉','Bronze (11–24)',bronze11,'bronze');
 }
 
 // ── ID CARDS / ENROLL ──
