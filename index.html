@@ -125,6 +125,19 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .install-btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:9px 14px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:'Nunito',sans-serif;}
 .install-dismiss{width:28px;height:28px;border-radius:50%;background:var(--surface2);border:none;cursor:pointer;font-size:14px;color:var(--fg3);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 
+/* ── INSTALL HEADER BUTTON ── */
+.install-header-btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:7px 11px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:'Nunito',sans-serif;letter-spacing:.2px;}
+.install-header-btn:active{opacity:.8}
+/* ── IOS INSTALL TIP SHEET ── */
+.ios-tip-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease both}
+.ios-tip-sheet{background:var(--surface);border-radius:22px 22px 0 0;padding:24px 24px 40px;width:100%;max-width:430px;box-shadow:0 -4px 32px rgba(0,0,0,.2);animation:slideUp .3s cubic-bezier(.32,.72,0,1) both}
+.ios-tip-sheet h3{margin:0 0 14px;font-size:16px;font-weight:900;color:var(--fg)}
+.ios-tip-sheet p{margin:0 0 10px;font-size:13px;color:var(--fg2);line-height:1.6}
+.ios-tip-step{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px;color:var(--fg);font-weight:700}
+.ios-tip-step span.num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.ios-tip-close{width:100%;margin-top:16px;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
 /* ── HEADER ── */
 .header{position:sticky;top:0;z-index:100;background:var(--bg);
   padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
@@ -369,6 +382,18 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <button class="install-dismiss" id="installDismiss">✕</button>
 </div>
 
+<!-- iOS Install Tip Sheet -->
+<div class="ios-tip-overlay" id="iosTipOverlay" style="display:none">
+  <div class="ios-tip-sheet">
+    <h3>📲 Add to Home Screen</h3>
+    <p>Install the LRPR app for quick access — works like a native app, no App Store needed!</p>
+    <div class="ios-tip-step"><span class="num">1</span>Tap the <strong>Share</strong> button (□↑) at the bottom of Safari</div>
+    <div class="ios-tip-step"><span class="num">2</span>Scroll down and tap <strong>"Add to Home Screen"</strong></div>
+    <div class="ios-tip-step"><span class="num">3</span>Tap <strong>"Add"</strong> in the top right — done! 🎉</div>
+    <button class="ios-tip-close" id="iosTipClose">Got it!</button>
+  </div>
+</div>
+
 <header class="header">
   <div class="header-row">
     <div class="brand">
@@ -380,6 +405,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
     </div>
     <div class="header-actions">
       <div class="live-pill"><span class="live-dot"></span>LIVE</div>
+      <button class="install-header-btn" id="installHeaderBtn" title="Install App" style="display:none">📲 Install</button>
       <div class="icon-btn" id="themeBtn" title="Toggle theme">🌓</div>
     </div>
   </div>
@@ -506,28 +532,77 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// ── PWA INSTALL ──
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+const isInStandaloneMode = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+function showInstallHeaderBtn() {
+  try { if (localStorage.getItem('lrpr-install-dismissed')) return; } catch(_) {}
+  const btn = document.getElementById('installHeaderBtn');
+  if (btn) btn.style.display = 'inline-flex';
+}
+
+// Android / Chrome: native install prompt
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredInstallPrompt = e;
-  // Show install banner after 3 seconds if not dismissed before
+  if (!isInStandaloneMode) showInstallHeaderBtn();
+  // Also show the bottom banner after 4s
   try {
     if (!localStorage.getItem('lrpr-install-dismissed')) {
       setTimeout(() => {
         const banner = document.getElementById('installBanner');
         if (banner) banner.style.display = 'flex';
-      }, 3000);
+      }, 4000);
     }
   } catch(_) {}
 });
 
+// Hide header button once installed
+window.addEventListener('appinstalled', () => {
+  const btn = document.getElementById('installHeaderBtn');
+  if (btn) btn.style.display = 'none';
+  document.getElementById('installBanner').style.display = 'none';
+});
+
 document.addEventListener('DOMContentLoaded', () => {
-  // Install banner buttons
+  // iOS: show install header button with tip sheet
+  if (isIOS && !isInStandaloneMode) showInstallHeaderBtn();
+
+  // Header install button
+  document.getElementById('installHeaderBtn').addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      // Android Chrome native prompt
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('installHeaderBtn').style.display = 'none';
+      document.getElementById('installBanner').style.display = 'none';
+    } else if (isIOS) {
+      // iOS: show step-by-step tip sheet
+      document.getElementById('iosTipOverlay').style.display = 'flex';
+    }
+  });
+
+  // iOS tip sheet close
+  document.getElementById('iosTipClose').addEventListener('click', () => {
+    document.getElementById('iosTipOverlay').style.display = 'none';
+    try { localStorage.setItem('lrpr-install-dismissed', '1'); } catch(_) {}
+    document.getElementById('installHeaderBtn').style.display = 'none';
+  });
+  document.getElementById('iosTipOverlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('iosTipOverlay'))
+      document.getElementById('iosTipOverlay').style.display = 'none';
+  });
+
+  // Bottom banner buttons
   document.getElementById('installBtn').addEventListener('click', async () => {
     if (!deferredInstallPrompt) return;
     deferredInstallPrompt.prompt();
     const { outcome } = await deferredInstallPrompt.userChoice;
     deferredInstallPrompt = null;
     document.getElementById('installBanner').style.display = 'none';
+    document.getElementById('installHeaderBtn').style.display = 'none';
   });
   document.getElementById('installDismiss').addEventListener('click', () => {
     document.getElementById('installBanner').style.display = 'none';
