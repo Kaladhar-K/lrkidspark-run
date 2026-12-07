@@ -191,6 +191,9 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .rr-meta{font-size:11px;color:var(--fg2);font-weight:600;margin-top:2px}
 .rr-stat{text-align:right;flex-shrink:0}
 .rr-num{font-family:'Baloo 2',cursive;font-size:22px;font-weight:800;color:var(--accent);line-height:1;}
+.rr-num.trend-val{font-size:14px;font-weight:700;line-height:1.2;}
+.rr-num.trend-val.up{color:var(--green);}
+.rr-num.trend-val.down{color:var(--red);}
 .rr-numlabel{font-size:10px;color:var(--fg3);font-weight:700;margin-top:1px;letter-spacing:.2px}
 
 /* ── GROUP TOGGLE ── */
@@ -236,9 +239,9 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .award-chips{display:flex;flex-wrap:wrap;gap:7px}
 .award-chip{background:var(--surface2);border:1.5px solid var(--border);color:var(--fg);padding:7px 13px;border-radius:20px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;transition:border-color .15s;}
 .award-chip:active{border-color:var(--accent)}
-/* reward-given chip — full green for kids who have received their physical reward */
-.award-chip.reward-given{background:rgba(5,150,105,.15);border-color:rgba(5,150,105,.4);color:var(--green);}
-.award-chip.reward-given .chip-medal{filter:drop-shadow(0 0 3px rgba(5,150,105,0.4));}
+/* reward-given chip — solid green for kids who have received their physical reward */
+.award-chip.reward-given{background:rgba(5,150,105,1);border-color:rgba(5,150,105,1);color:#fff;}
+.award-chip.reward-given .chip-medal{filter:drop-shadow(0 0 3px rgba(0,0,0,0.3));}
 
 /* ── ID CARD TAB ── */
 .idcard-summary{
@@ -435,8 +438,8 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <!-- THIS WEEK -->
 <section class="scroll-section content" id="tab-week">
   <p class="sec-label">Last Sunday's Runners</p>
-  <div class="search-bar" style="margin-bottom:10px">
-    <span style="font-size:16px">🔍</span>
+  <div class="search-box" style="margin-bottom:10px">
+    <span>🔍</span>
     <input id="weekSearch" type="search" placeholder="Search runner…" oninput="filterWeek(this.value)">
   </div>
   <div class="card" style="padding:4px 14px" id="weekList"></div>
@@ -454,8 +457,8 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <!-- ENROLL / ID CARDS -->
 <section class="scroll-section content" id="tab-idcards">
   <div id="idcardSummary"></div>
-  <div class="search-bar" style="margin-bottom:10px">
-    <span style="font-size:16px">🔍</span>
+  <div class="search-box" style="margin-bottom:10px">
+    <span>🔍</span>
     <input id="enrollSearch" type="search" placeholder="Search runner…" oninput="filterEnroll(this.value)">
   </div>
   <div id="idcardPrintNow" class="idcard-group"></div>
@@ -610,13 +613,14 @@ function renderLeaderboard(){
     const rankCls=rank===1?'r1':rank===2?'r2':rank===3?'r3':'';
     const rankLabel=rank;
     const statVal=getStatVal(r,activeSort),statLbl=getStatLbl(activeSort);
-    const hasReward=r.rewardReceived&&r.rewardReceived.toLowerCase()==='yes';
+    const rr=(r.rewardReceived||'').toLowerCase().trim();
     const runs=r.runs||0;
-    // Milestone badge: show medal matching milestone achieved, ring if reward not yet given
+    // Milestone badge: show medal matching milestone achieved
     const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':'👟';
     const msCls=runs>=50?'ms-gold':runs>=25?'ms-silver':runs>=11?'ms-bronze':'ms-none';
-    // Ring = achieved a milestone but reward not yet received
-    const needsReward=(runs>=11)&&!hasReward;
+    // Ring = current tier reward not yet received
+    const curTier=runs>=50?'gold':runs>=25?'silver':runs>=11?'bronze':null;
+    const needsReward=curTier&&rr!==curTier;
     // Show improvement arrow only on Improving tab
     const impHtml=(activeSort==='improvement'&&r.improvementPct&&r.improvementPct!==0)
       ?`<span class="improve ${r.improvementPct<-1?'up':r.improvementPct>1?'down':'flat'}">${r.improvementPct<-1?'▲':'▼'}</span>`:'';
@@ -624,7 +628,7 @@ function renderLeaderboard(){
       <div class="rr-rank ${rankCls}">${rankLabel}</div>
       <div class="rr-ms ${msCls} ${needsReward?'reward-ring':''}">${msIcon}</div>
       <div class="rr-info"><div class="rr-name">${esc(r.name)}</div><div class="rr-meta">ID: ${r.id} · Age ${r.age||'?'} ${impHtml}</div></div>
-      <div class="rr-stat"><div class="rr-num">${statVal}</div><div class="rr-numlabel">${statLbl}</div></div>
+      <div class="rr-stat"><div class="rr-num ${activeSort==='improvement'?'trend-val '+(r.improvementPct<-1?'up':r.improvementPct>1?'down':''):''}">${statVal}</div><div class="rr-numlabel">${statLbl}</div></div>
     </div>`;
   }).join('');
 }
@@ -709,13 +713,14 @@ function renderAwards(){
   const gold50=runners.filter(r=>(r.runs||0)>=50).sort((a,b)=>b.runs-a.runs);
   const silver25=runners.filter(r=>(r.runs||0)>=25&&(r.runs||0)<50).sort((a,b)=>b.runs-a.runs);
   const bronze11=runners.filter(r=>(r.runs||0)>=11&&(r.runs||0)<25).sort((a,b)=>b.runs-a.runs);
-  function hofSection(id,medalIcon,label,list,medalColor){
+  function hofSection(id,medalIcon,label,list,tier){
     if(!list.length)return;
     const el=document.getElementById(id);
     el.innerHTML=`<p class="sec-label" style="margin-bottom:10px">${medalIcon} ${label} Club</p>
     <div class="award-card"><div class="award-chips">${list.map(r=>{
-      const hasReward=r.rewardReceived&&r.rewardReceived.toLowerCase()==='yes';
-      // Green chip = reward physically given; plain chip = milestone achieved but reward pending
+      // Green chip only when reward for THIS tier has been physically given
+      const rr=(r.rewardReceived||'').toLowerCase().trim();
+      const hasReward=rr===tier;
       return`<div class="award-chip ${hasReward?'reward-given':''}" onclick="openProfile('${r.id}')"><span class="chip-medal" style="font-size:15px">${medalIcon}</span><span>${esc(r.name)}</span><span style="font-size:11px;margin-left:2px;opacity:.7">${r.runs}</span></div>`;
     }).join('')}</div></div>`;
   }
@@ -800,9 +805,11 @@ function renderEnrollRows(){
 // ── PROFILE MODAL ──
 function openProfile(id){
   const r=runners.find(x=>String(x.id)===String(id));if(!r)return;
-  const hasReward=r.rewardReceived&&r.rewardReceived.toLowerCase()==='yes';
-  const hasCard=r.idCardGiven&&r.idCardGiven.toLowerCase()==='yes';
   const runs=r.runs||0;
+  const rr2=(r.rewardReceived||'').toLowerCase().trim();
+  const curTier2=runs>=50?'gold':runs>=25?'silver':runs>=11?'bronze':null;
+  const hasReward=curTier2&&rr2===curTier2;
+  const hasCard=r.idCardGiven&&r.idCardGiven.toLowerCase()==='yes';
   const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':'🏃';
   const msBg=runs>=50?'rgba(196,125,0,.15)':runs>=25?'rgba(96,125,139,.15)':runs>=11?'rgba(141,85,36,.12)':'rgba(252,76,2,.10)';
   const initials=(r.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
