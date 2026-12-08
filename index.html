@@ -169,7 +169,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* ── HERO BANNER ── */
 .hero-banner{background:linear-gradient(135deg,#c03a00 0%,#FC4C02 50%,#ff7a3d 100%);border-radius:22px;padding:22px 20px 20px;margin-bottom:16px;position:relative;overflow:hidden;box-shadow:var(--shadow-accent);}
-.hero-banner::before{content:'🏃';position:absolute;right:-4px;bottom:-12px;font-size:90px;opacity:.18;line-height:1;transform:scaleX(-1);}
+.hero-banner::before{content:'';}
 .hero-banner-label{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:rgba(255,255,255,0.72);margin-bottom:6px;}
 .hero-banner-title{font-family:'Baloo 2',cursive;font-size:30px;font-weight:800;color:#fff;line-height:1;margin-bottom:14px;}
 .hero-stats-row{display:flex;gap:16px}
@@ -426,7 +426,6 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <section class="scroll-section active content" id="tab-home">
   <div id="configBanner" class="config-banner" style="display:none"><span>⚙️</span><span id="configMsg"></span></div>
   <div class="hero-banner">
-    <div class="hero-banner-label">Life Republic · Pune</div>
     <div class="hero-banner-title">Kids Park Run</div>
     <div class="hero-stats-row">
       <div class="hsr-item"><div class="hsr-num" id="hs-runners">—</div><div class="hsr-lbl">Runners</div></div>
@@ -693,8 +692,10 @@ function renderLeaderboard(){
     const rr=(r.rewardReceived||'').toLowerCase().trim();
     const runs=r.runs||0;
     // Milestone badge: show medal matching milestone achieved
-    const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':'👟';
+    const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':null;
     const msCls=runs>=50?'ms-gold':runs>=25?'ms-silver':runs>=11?'ms-bronze':'ms-none';
+    const initials=(r.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const msContent=msIcon?msIcon:`<span style="font-size:12px;font-weight:800;color:var(--fg2)">${initials}</span>`;
     // Ring = current tier reward not yet received
     const curTier=runs>=50?'gold':runs>=25?'silver':runs>=11?'bronze':null;
     const needsReward=curTier&&rr!==curTier;
@@ -703,7 +704,7 @@ function renderLeaderboard(){
       ?`<span class="improve ${r.improvementPct<-1?'up':r.improvementPct>1?'down':'flat'}">${r.improvementPct<-1?'▲':'▼'}</span>`:'';
     return`<div class="runner-row" onclick="openProfile('${r.id}')">
       <div class="rr-rank ${rankCls}">${rankLabel}</div>
-      <div class="rr-ms ${msCls} ${needsReward?'reward-ring':''}">${msIcon}</div>
+      <div class="rr-ms ${msCls} ${needsReward?'reward-ring':''}">${msContent}</div>
       <div class="rr-info"><div class="rr-name">${esc(r.name)}</div><div class="rr-meta">ID: ${r.id} · Age ${r.age||'?'} ${impHtml}</div></div>
       <div class="rr-stat"><div class="rr-num ${activeSort==='improvement'?'trend-val '+(r.improvementPct<-1?'up':r.improvementPct>1?'down':''):''}">${statVal}</div><div class="rr-numlabel">${statLbl}</div></div>
     </div>`;
@@ -744,19 +745,19 @@ function renderWeek(){
   const daysSince=latestDate>new Date(0)?Math.round((today-latestDate)/(1000*60*60*24)):0;
   const isPastRun=daysSince>1;
   const dateLabel=latestDate>new Date(0)?latestDate.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short',year:'numeric'}):'';
-  const pastNote=isPastRun
-    ?`<div style="background:rgba(252,76,2,.08);border:1px solid rgba(252,76,2,.2);border-radius:10px;padding:9px 13px;margin-bottom:12px;font-size:12px;font-weight:700;color:var(--accent)">📌 Showing last Sunday's results — next run data will appear after this Sunday</div>`
-    :'';
-  window._weekNote=pastNote;
+  window._weekNote='';
   window._weekHeader=`<div style="font-size:11px;font-weight:700;color:var(--fg3);padding:4px 0 8px;letter-spacing:.4px;text-transform:uppercase">${dateLabel} · ${thisWeek.length} runners</div>`;
   window._weekRows=thisWeek.map((r,i)=>{
     const runs=r.runs||0;
-    const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':'👟';
+    const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':null;
+    const wInitials=(r.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const wAvatar=msIcon?`<div class="week-avatar" style="font-size:20px">${msIcon}</div>`
+      :`<div class="week-avatar" style="font-size:12px;font-weight:800;color:var(--fg2)">${wInitials}</div>`;
     const timeSecs=timeToSecs(r.last),pbSecs=timeToSecs(r.pb);
     const isPB=timeSecs>0&&pbSecs>0&&timeSecs<=pbSecs;
     return{name:r.name,html:`<div class="week-row" onclick="openProfile('${r.id}')">
       <div class="week-left">
-        <div class="week-avatar" style="font-size:20px">${msIcon}</div>
+        ${wAvatar}
         <div><div class="week-name">${esc(r.name)}</div><div class="week-meta">ID: ${r.id} · Age ${r.age||'?'} · ${r.ageGroup||'—'}</div></div>
       </div>
       <div style="text-align:right"><div class="week-time">${r.last&&r.last!=='-'?r.last:'—'}</div>
@@ -818,7 +819,7 @@ function renderIDCards(){
       <div class="idcard-summary-left">
         <div class="idc-label">Print This Sunday</div>
         <div class="idc-count">${printNow.length}</div>
-        <div class="idc-sub">${done.length} already printed · ${almost.length} need 1 more run</div>
+        <div class="idc-sub">${almost.length} need 1 more run</div>
       </div>
       <div class="idcard-summary-right">📋</div>
     </div>`;
@@ -834,13 +835,15 @@ function idcSectionRender(containerId,list,type,headerIcon,headerText){
   const runs=r=>r.runs||0;
   el.innerHTML=`<div class="idcard-group-header ${type}"><span>${headerIcon}</span>${headerText}<span class="gh-count">${list.length}</span></div>`
   +list.map(r=>{
-    const msIcon=(r.runs||0)>=50?'🥇':(r.runs||0)>=25?'🥈':(r.runs||0)>=11?'🥉':'👟';
+    const msIcon=(r.runs||0)>=50?'🥇':(r.runs||0)>=25?'🥈':(r.runs||0)>=11?'🥉':null;
+    const idcInitials=(r.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const idcAvatarContent=msIcon?`<span style="font-size:20px">${msIcon}</span>`:`<span style="font-size:12px;font-weight:800;color:var(--fg2)">${idcInitials}</span>`;
     let badgeText='',badgeNote='';
     if(type==='print-now'){badgeText='PRINT NOW';badgeNote=`${r.runs} runs · Ready`;}
     else if(type==='almost'){badgeText='1 MORE RUN';badgeNote=`${r.runs} run · Next week`;}
     else{badgeText='PRINTED ✓';badgeNote=`${r.runs} runs`;}
     return`<div class="idc-row ${type}" onclick="openProfile('${r.id}')">
-      <div class="idc-avatar" style="font-size:20px">${msIcon}</div>
+      <div class="idc-avatar">${idcAvatarContent}</div>
       <div class="idc-info">
         <div class="idc-name">${esc(r.name)}</div>
         <div class="idc-meta">ID: ${r.id} · Age ${r.age||'?'} · ${r.ageGroup||'—'} · ${badgeNote}</div>
@@ -876,7 +879,8 @@ function renderEnrollRows(){
   const filt=arr=>enrollQuery?arr.filter(r=>r.name.toLowerCase().includes(enrollQuery)||String(r.id).includes(enrollQuery)):arr;
   idcSectionRender('idcardPrintNow',filt(printNow),'print-now','🖨️','Print This Sunday');
   idcSectionRender('idcardAlmost',filt(almost),'almost','⏳','Need 1 More Run');
-  idcSectionRender('idcardDone',filt(done),'done','✅','Already Printed');
+  // "Already Printed" hidden — only tracking cards yet to print
+  document.getElementById('idcardDone').innerHTML='';
 }
 
 // ── PROFILE MODAL ──
@@ -887,9 +891,12 @@ function openProfile(id){
   const curTier2=runs>=50?'gold':runs>=25?'silver':runs>=11?'bronze':null;
   const hasReward=curTier2&&rr2===curTier2;
   const hasCard=r.idCardGiven&&r.idCardGiven.toLowerCase()==='yes';
-  const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':'🏃';
+  const msIcon=runs>=50?'🥇':runs>=25?'🥈':runs>=11?'🥉':null;
   const msBg=runs>=50?'rgba(196,125,0,.15)':runs>=25?'rgba(96,125,139,.15)':runs>=11?'rgba(141,85,36,.12)':'rgba(252,76,2,.10)';
   const initials=(r.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const profileAvatarContent=msIcon
+    ?`<div style="font-size:28px">${msIcon}</div><div style="font-size:11px;font-weight:800;color:var(--fg2);letter-spacing:0.5px">${initials}</div>`
+    :`<div style="font-size:22px;font-weight:900;color:var(--accent);letter-spacing:0.5px">${initials}</div>`;
   const badges=[];
   if(r.ageGroup)badges.push(`<span class="pbadge ${r.ageGroup.toLowerCase()}">${r.ageGroup}</span>`);
   if(runs>=50)badges.push('<span class="pbadge milestone">🥇 Gold Club</span>');
@@ -900,7 +907,7 @@ function openProfile(id){
   else if(runs>=2)badges.push('<span class="pbadge idcard" style="background:rgba(220,38,38,.12);color:var(--red)">🖨️ Print Card</span>');
 
   document.getElementById('profileHero').innerHTML=`
-    <div class="profile-avatar" style="background:${msBg};font-size:28px;flex-direction:column;gap:2px"><div>${msIcon}</div><div style="font-size:11px;font-weight:800;color:var(--fg2);letter-spacing:0.5px">${initials}</div></div>
+    <div class="profile-avatar" style="background:${msBg};font-size:28px;flex-direction:column;gap:2px">${profileAvatarContent}</div>
     <div><div class="profile-name">${esc(r.name)}</div>
     <div class="profile-id">Runner #${r.id}${r.age?' · Age '+r.age:''}</div>
     <div class="profile-badges">${badges.join('')}</div></div>`;
