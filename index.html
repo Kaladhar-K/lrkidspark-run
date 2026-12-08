@@ -970,8 +970,8 @@ function attachRefreshBtn(){
     btn.dataset.busy='1';
     btn.style.animation='spin .7s linear infinite';
     try {
-      // Use a cache-busting URL — Apps Script /exec ignores unknown params
-      const url = APPS_SCRIPT_URL + (APPS_SCRIPT_URL.includes('?') ? '&' : '?') + '_t=' + Date.now();
+      // Pass refresh=1 to bypass the Apps Script CacheService (force fresh sheet read)
+      const url = APPS_SCRIPT_URL + (APPS_SCRIPT_URL.includes('?') ? '&' : '?') + 'refresh=1';
       const res = await fetch(url);
       if (!res.ok) throw new Error('HTTP '+res.status);
       const data = await res.json();
