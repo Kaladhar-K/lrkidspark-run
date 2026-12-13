@@ -1,7 +1,7 @@
 // LR Kids Park Run — Service Worker
 // Enables offline support + "Add to Home Screen" install prompt
 
-const CACHE_NAME = 'lrpr-v20261213';
+const CACHE_NAME = 'lrpr-v20261213b';
 const STATIC_ASSETS = [
   './',
   './index.html',
